@@ -2,8 +2,9 @@ import json
 import sys
 from pathlib import Path
 from searchGames import scanGames
+from gameMonitor import PlaytimeTracker
 
-from PySide6.QtCore import QFile, QFileInfo, Qt, Signal, QThread
+from PySide6.QtCore import QFile, QFileInfo, QLockFile, Qt, Signal, QThread
 from PySide6.QtGui import QPixmap, QMovie
 from PySide6.QtUiTools import QUiLoader
 from PySide6.QtWidgets import (
@@ -21,10 +22,13 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QMenu,
     QMessageBox,
-    QFileIconProvider
+    QFileIconProvider,
+    QSystemTrayIcon,
+    QStyle
 )
 
 SAVE_FILE = Path(__file__).resolve().parent / "games.json"
+CHECK_INTERVAL = 5  # secondes entre deux vérifications
 
 class ScanWorker(QThread):
     resultReady = Signal(object)
@@ -48,7 +52,7 @@ class GameCard(QFrame):
         super().__init__()
 
         self.setObjectName("gameCard")
-        self.setFixedSize(160, 210)
+        self.setFixedSize(160, 235)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setProperty("selected", False)
 
@@ -74,6 +78,14 @@ class GameCard(QFrame):
 
         layout.addWidget(self.img_label)
         layout.addWidget(self.title_label)
+
+        self.playtime = 0.0
+        self.sessions = []
+        self.time_label = QLabel()
+        self.time_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.time_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.setPlaytime(0)
+        layout.addWidget(self.time_label)
         layout.addWidget(
             self.checkbox,
             alignment=Qt.AlignmentFlag.AlignCenter
@@ -93,6 +105,11 @@ class GameCard(QFrame):
                 return
 
         self.img_label.setText("Image")
+
+    def setPlaytime(self, seconds: float):
+        self.playtime = seconds
+        hours, minutes = divmod(int(seconds) // 60, 60)
+        self.time_label.setText(f"{hours} h {minutes:02d} min")
 
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
@@ -230,6 +247,8 @@ def loadGames() -> list[dict]:
                 "name": g["name"],
                 "path": g["path"],
                 "selected": g.get("selected", False),
+                "playtime": g.get("playtime", 0),
+                "sessions": g.get("sessions", []),
             }
             for g in data
         ]
@@ -246,6 +265,8 @@ def saveGames():
             "name": card.title_label.text(),
             "path": card.path,
             "selected": card.checkbox.isChecked(),
+            "playtime": card.playtime,
+            "sessions": card.sessions,
         }
         for card in cards
     ]
@@ -277,6 +298,8 @@ def addGameCards(games):
             continue
 
         card = GameCard(name, path)
+        card.setPlaytime(game.get("playtime", 0))
+        card.sessions = game.get("sessions", [])
         # Avant le connect, pour ne pas sauvegarder pendant le chargement
         card.checkbox.setChecked(game.get("selected", False))
         card.selectedChanged.connect(
@@ -366,7 +389,7 @@ def onAddManualClicked():
         None,
         "Choisir le jeu",
         "",
-        "Jeux (*.exe *.lnk *.url);;Tous les fichiers (*)"
+        "Exécutables (*.exe);;Tous les fichiers (*)"
     )
 
     if not path:
@@ -383,8 +406,48 @@ def onAddManualClicked():
         addGameCards([{"name": text.strip(), "path": path}])
 
 
+def showMainWindow():
+    window.showNormal()
+    window.raise_()
+    window.activateWindow()
+
+
+def createTrayIcon(app: QApplication) -> QSystemTrayIcon:
+    icon = app.style().standardIcon(QStyle.StandardPixmap.SP_ComputerIcon)
+    tray = QSystemTrayIcon(icon, app)
+    tray.setToolTip("Suivi du temps de jeu")
+
+    menu = QMenu()
+    menu.addAction("Afficher", showMainWindow)
+    menu.addAction("Arrêter", app.quit)
+    tray.setContextMenu(menu)
+    tray.menu = menu  # garde le menu en mémoire
+
+    def onActivated(reason):
+        if reason in (
+            QSystemTrayIcon.ActivationReason.Trigger,
+            QSystemTrayIcon.ActivationReason.DoubleClick,
+        ):
+            showMainWindow()
+
+    tray.activated.connect(onActivated)
+    tray.show()
+    return tray
+
+
 if __name__ == "__main__":
     app = QApplication(sys.argv)
+    # Fermer la fenêtre la cache seulement : le suivi continue
+    app.setQuitOnLastWindowClosed(False)
+
+    # Empêche de lancer le programme deux fois
+    lock = QLockFile(str(SAVE_FILE.with_suffix(".lock")))
+    if not lock.tryLock(100):
+        QMessageBox.information(
+            None, "Déjà lancé",
+            "Le programme tourne déjà, regarde dans les icônes cachées."
+        )
+        sys.exit(0)
 
     with open("src/lemon/UI/style.qss", "r", encoding="utf-8") as f:
         app.setStyleSheet(f.read())
@@ -406,5 +469,15 @@ if __name__ == "__main__":
     window.btnScan.clicked.connect(onScanClicked) #type: ignore
     window.btnAddManual.clicked.connect(onAddManualClicked) #type: ignore
 
-    window.show()
+    tray = createTrayIcon(app)
+
+    tracker = PlaytimeTracker(cards, saveGames, CHECK_INTERVAL)
+    app.aboutToQuit.connect(tracker.stop)
+    tracker.start()
+
+    # Sans zone de notification, on affiche directement la fenêtre
+    if not QSystemTrayIcon.isSystemTrayAvailable():
+        app.setQuitOnLastWindowClosed(True)
+        window.show()
+
     sys.exit(app.exec())

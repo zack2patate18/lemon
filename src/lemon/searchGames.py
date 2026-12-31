@@ -20,11 +20,9 @@ DEFAULT_LOCATIONS = [
     r"Steam\steamapps",
     r"SteamLibrary\steamapps",
 ]
-# "Steamworks Common Redistributables" n'est pas un jeu
 IGNORED_APP_IDS = {"228980"}
 
 
-# Programmes qui ne lancent pas le jeu
 IGNORED_EXE_WORDS = [
     "unins", "setup", "install", "redist", "crash", "dxsetup", "dotnet",
     "prereq", "easyanticheat", "beservice"
@@ -62,7 +60,6 @@ def findExecutable(folder: Path, gameName: str) -> Path | None:
             except OSError:
                 continue
 
-            # À nom égal : le moins profond, puis le plus gros
             score = (similarity, -len(exe.relative_to(folder).parts), size)
 
             if bestScore is None or score > bestScore:
@@ -103,7 +100,6 @@ def searchDefaultLibraries() -> list[Path]:
             if folder.is_dir():
                 libraries.append(folder)
 
-    # Steam note aussi ses autres bibliothèques dans libraryfolders.vdf
     for library in list(libraries):
         data = readVdf(library / "libraryfolders.vdf")
         entries = data.get("libraryfolders") or data.get("LibraryFolders") or {}
@@ -123,7 +119,6 @@ def searchAllLibraries() -> list[Path]:
     libraries = []
 
     for root in getDriveRoots():
-        # os.walk ignore les dossiers inaccessibles
         for current, folders, _ in os.walk(root):
             for name in list(folders):
                 if name.casefold() == STEAM_FOLDER:
