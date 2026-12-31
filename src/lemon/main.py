@@ -1,5 +1,6 @@
 import json
 import sys
+import os
 from pathlib import Path
 from searchGames import scanGames
 from gameMonitor import PlaytimeTracker
@@ -27,8 +28,17 @@ from PySide6.QtWidgets import (
     QStyle
 )
 
-SAVE_FILE = Path(__file__).resolve().parent / "games.json"
+SAVE_DIR = Path(os.getenv("APPDATA", Path.home())) / "Lemon"
+SAVE_DIR.mkdir(parents=True, exist_ok=True)
+
+SAVE_FILE = SAVE_DIR / "games.json"
 CHECK_INTERVAL = 5
+
+def resourcePath(relativePath):
+    if hasattr(sys, "_MEIPASS"):
+        return Path(sys._MEIPASS) / relativePath
+
+    return Path(__file__).resolve().parents[2] / relativePath
 
 class ScanWorker(QThread):
     resultReady = Signal(object)
@@ -442,10 +452,10 @@ if __name__ == "__main__":
         )
         sys.exit(0)
 
-    with open("src/lemon/UI/style.qss", "r", encoding="utf-8") as f:
+    with open(resourcePath("UI/style.qss"), "r", encoding="utf-8") as f:
         app.setStyleSheet(f.read())
 
-    ui_file = QFile("src/lemon/UI/main_window.ui")
+    ui_file = QFile(str(resourcePath("UI/main_window.ui")))
     ui_file.open(QFile.OpenModeFlag.ReadOnly)
 
     loader = QUiLoader()
