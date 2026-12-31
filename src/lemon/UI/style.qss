@@ -1,0 +1,119 @@
+QWidget {
+    background-color: #18181b;
+    color: #f4f4f5;
+    font-family: "Segoe UI", "Inter", sans-serif;
+    font-size: 13px;
+}
+
+#mainFrame {
+    background-color: #18181b;
+    border-radius: 12px;
+}
+
+#sidebarFrame {
+    background-color: #202024;
+    border-right: 1px solid #2e2e33;
+}
+
+#sidebarFrame QPushButton {
+    border: none;
+    border-radius: 8px;
+    padding: 12px;
+    font-weight: bold;
+    font-size: 13px;
+}
+
+#btnClock {
+    background-color: #3f3f46;
+    color: #ffffff;
+    font-size: 18px;
+}
+#btnClock:hover {
+    background-color: #52525b;
+}
+
+
+#btnScan {
+    background-color: #16a34a;
+    color: #ffffff;
+}
+#btnScan:hover {
+    background-color: #15803d;
+}
+
+
+#btnAddManual {
+    background-color: #2563eb;
+    color: #ffffff;
+}
+#btnAddManual:hover {
+    background-color: #1d4ed8;
+}
+
+
+#scrollArea, #scrollAreaWidgetContents {
+    background-color: #18181b;
+    border: none;
+}
+
+
+QScrollBar:vertical {
+    background: #18181b;
+    width: 8px;
+    margin: 0px;
+}
+QScrollBar::handle:vertical {
+    background: #3f3f46;
+    border-radius: 4px;
+    min-height: 20px;
+}
+QScrollBar::handle:vertical:hover {
+    background: #52525b;
+}
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+    height: 0px;
+}
+
+
+QFrame#gameCard {
+    background-color: #27272a;
+    border: 2px solid #27272a;
+    border-radius: 10px;
+}
+QFrame#gameCard:hover {
+    background-color: #323236;
+    border: 2px solid #3f3f46;
+}
+QFrame#gameCard[selected="true"] {
+    border: 2px solid #16a34a;
+    background-color: #232d27;
+}
+
+#gameImage {
+    background-color: #18181b;
+    border-radius: 6px;
+}
+
+#gameTitle {
+    font-weight: 600;
+    font-size: 13px;
+    color: #f4f4f5;
+}
+
+
+QCheckBox {
+    spacing: 6px;
+    color: #a1a1aa;
+
+}
+QCheckBox::indicator {
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    border: 2px solid #52525b;
+    background-color: #18181b;
+}
+QCheckBox::indicator:checked {
+    background-color: #16a34a;
+    border: 2px solid #16a34a;
+}
