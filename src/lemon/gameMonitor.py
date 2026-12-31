@@ -6,7 +6,6 @@ from datetime import datetime
 import psutil
 from PySide6.QtCore import QObject, QThread, Signal, Slot
 
-# Programmes du dossier du jeu qui ne comptent pas comme « jeu lancé »
 IGNORED_PROCESSES = ["crash", "unins", "setup", "redist"]
 
 
@@ -74,7 +73,6 @@ class ProcessScanner(QThread):
                     processes[exe] = min(created, processes.get(exe, created))
 
             self.scanned.emit(processes)
-            # S'interrompt immédiatement quand on arrête le programme
             self.stopEvent.wait(self.interval)
 
 
@@ -83,7 +81,7 @@ class PlaytimeTracker(QObject):
         super().__init__()
         self.cards = cards
         self.save = save
-        self.active = {}  # carte -> session en cours
+        self.active = {}
         self.lastScan = None
         self.scanner = ProcessScanner(interval)
         self.scanner.scanned.connect(self.update)
@@ -101,7 +99,6 @@ class PlaytimeTracker(QObject):
         elapsed = 0 if self.lastScan is None else now - self.lastScan
         self.lastScan = now
 
-        # Un grand écart veut dire que le PC était en veille : on ne compte pas
         if elapsed > self.scanner.interval * 3:
             elapsed = 0
 
@@ -114,7 +111,6 @@ class PlaytimeTracker(QObject):
             session = self.active.get(card)
 
             if session:
-                # En cours, ou arrêtée depuis la dernière vérification
                 self.addTime(card, session, elapsed)
                 session["end"] = formatDate(date)
                 changed = True
@@ -134,7 +130,6 @@ class PlaytimeTracker(QObject):
     def openSession(self, card, started: float, date: float) -> dict:
         start = formatDate(started)
 
-        # Programme relancé pendant le jeu : on reprend la même session
         if card.sessions and card.sessions[-1]["start"] == start:
             session = card.sessions[-1]
             missed = date - datetime.fromisoformat(session["end"]).timestamp()

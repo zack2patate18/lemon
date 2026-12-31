@@ -28,7 +28,7 @@ from PySide6.QtWidgets import (
 )
 
 SAVE_FILE = Path(__file__).resolve().parent / "games.json"
-CHECK_INTERVAL = 5  # secondes entre deux vérifications
+CHECK_INTERVAL = 5
 
 class ScanWorker(QThread):
     resultReady = Signal(object)
@@ -139,7 +139,6 @@ class LoadingWindow(QDialog):
         self.setWindowTitle("Chargement")
         self.setFixedSize(300, 120)
         self.setWindowFlag(Qt.WindowType.WindowCloseButtonHint, False)
-        # Bloque le reste de l'application pendant le scan
         self.setWindowModality(Qt.WindowModality.ApplicationModal)
 
         layout = QVBoxLayout(self)
@@ -253,7 +252,6 @@ def loadGames() -> list[dict]:
             for g in data
         ]
     except (OSError, ValueError, KeyError, TypeError) as error:
-        # On garde une copie du fichier illisible au lieu de l'écraser
         print(f"Sauvegarde illisible : {error}")
         SAVE_FILE.replace(SAVE_FILE.with_suffix(".json.bak"))
         return []
@@ -292,7 +290,6 @@ def addGameCards(games):
         card = existing.get(name.casefold())
 
         if card:
-            # Met à jour le chemin si le scan en a trouvé un
             if path:
                 card.setPath(path)
             continue
@@ -300,7 +297,6 @@ def addGameCards(games):
         card = GameCard(name, path)
         card.setPlaytime(game.get("playtime", 0))
         card.sessions = game.get("sessions", [])
-        # Avant le connect, pour ne pas sauvegarder pendant le chargement
         card.checkbox.setChecked(game.get("selected", False))
         card.selectedChanged.connect(
             lambda selected, c=card: onCardClicked(c, selected)
@@ -329,7 +325,6 @@ def removeGameCard(card: GameCard):
     card.hide()
     card.deleteLater()
 
-    # Replace les cartes restantes pour ne pas laisser de trou
     for remaining in cards:
         grid.removeWidget(remaining)
     for index, remaining in enumerate(cards):
@@ -421,7 +416,7 @@ def createTrayIcon(app: QApplication) -> QSystemTrayIcon:
     menu.addAction("Afficher", showMainWindow)
     menu.addAction("Arrêter", app.quit)
     tray.setContextMenu(menu)
-    tray.menu = menu  # garde le menu en mémoire
+    tray.menu = menu
 
     def onActivated(reason):
         if reason in (
@@ -437,10 +432,8 @@ def createTrayIcon(app: QApplication) -> QSystemTrayIcon:
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)
-    # Fermer la fenêtre la cache seulement : le suivi continue
     app.setQuitOnLastWindowClosed(False)
 
-    # Empêche de lancer le programme deux fois
     lock = QLockFile(str(SAVE_FILE.with_suffix(".lock")))
     if not lock.tryLock(100):
         QMessageBox.information(
@@ -475,7 +468,6 @@ if __name__ == "__main__":
     app.aboutToQuit.connect(tracker.stop)
     tracker.start()
 
-    # Sans zone de notification, on affiche directement la fenêtre
     if not QSystemTrayIcon.isSystemTrayAvailable():
         app.setQuitOnLastWindowClosed(True)
         window.show()
