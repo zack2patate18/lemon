@@ -41,7 +41,6 @@ QWidget {
     background-color: #15803d;
 }
 
-
 #btnAddManual {
     background-color: #2563eb;
     color: #ffffff;
@@ -50,6 +49,13 @@ QWidget {
     background-color: #1d4ed8;
 }
 
+#btnSettings {
+    background-color: #666666;
+    color: #ffffff;
+}
+#btnSettings:hover {
+    background-color: #424242;
+}
 
 #scrollArea, #scrollAreaWidgetContents {
     background-color: #18181b;

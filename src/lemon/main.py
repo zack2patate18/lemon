@@ -1,6 +1,7 @@
 import json
 import sys
 import os
+import winreg
 from pathlib import Path
 from searchGames import scanGames
 from gameMonitor import PlaytimeTracker
@@ -25,7 +26,8 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QFileIconProvider,
     QSystemTrayIcon,
-    QStyle
+    QStyle,
+    QWidget,
 )
 
 SAVE_DIR = Path(os.getenv("APPDATA", Path.home())) / "Lemon"
@@ -33,12 +35,15 @@ SAVE_DIR.mkdir(parents=True, exist_ok=True)
 
 SAVE_FILE = SAVE_DIR / "games.json"
 CHECK_INTERVAL = 5
+CONFIG_FILE = SAVE_DIR / "config.json"
+
+APP_NAME = "Lemon"
 
 def resourcePath(relativePath):
     if hasattr(sys, "_MEIPASS"):
         return Path(sys._MEIPASS) / relativePath
 
-    return Path(__file__).resolve().parents[2] / relativePath
+    return Path(__file__).resolve().parents[0] / relativePath
 
 class ScanWorker(QThread):
     resultReady = Signal(object)
@@ -223,6 +228,29 @@ class ScanResultsWindow(QDialog):
         self.close()
         startScan(deep=True)
 
+class SettingsWindow(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Paramètre")
+        self.resize(300, 100)
+
+        self.checkbox = QCheckBox("Lancement au démarrage")
+        self.checkbox.toggled.connect(self.onCheckboxToggled)
+        if launchOnStartup:
+            self.checkbox.setChecked(True)
+        else:
+            self.checkbox.setChecked(False)
+
+        layout = QVBoxLayout(self)
+        layout.addWidget(self.checkbox)
+        layout.addStretch()
+
+    def onCheckboxToggled(self, coche: bool):
+        if coche:
+            setStartup(True)
+        else:
+            setStartup(False)
+
 COLUMNS = 4
 
 cards: list[GameCard] = []
@@ -231,6 +259,10 @@ grid = None
 loading = None
 scanResults = None
 worker = None
+
+settings_window = None
+
+launchOnStartup = False
 
 def onCardClicked(card: GameCard, selected: bool):
     print(f"{card.title_label.text()} : {'Sélectionné' if selected else 'Désélectionné'}")
@@ -244,6 +276,35 @@ def getSelectedCards() -> list[GameCard]:
 def getSelectedCardsCount() -> int:
     return len(getSelectedCards())
 
+def loadConfig():
+    global launchOnStartup
+    if not CONFIG_FILE.exists():
+        with open(str(CONFIG_FILE), "w") as f:
+            f.write("{}")
+
+        return
+
+    try:
+        data = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
+        launchOnStartup = True if data["launchOnStartup"] else False
+    except:
+        return
+
+def setConfig(key, value):
+    if not CONFIG_FILE.exists():
+        with open(str(CONFIG_FILE), "w") as f:
+            f.write("{}")
+
+    try:
+        data = {}
+        with open(str(CONFIG_FILE), "r") as f:
+            data = json.load(f)
+
+        with open(str(CONFIG_FILE), "w") as f:
+            data[str(key)] = value
+            json.dump(data, f)
+    except:
+        pass
 
 def loadGames() -> list[dict]:
     if not SAVE_FILE.exists():
@@ -346,7 +407,6 @@ def removeGameCard(card: GameCard):
 def onClockClicked():
     print("Historique")
 
-
 def startScan(deep: bool):
     global loading, worker
 
@@ -439,6 +499,41 @@ def createTrayIcon(app: QApplication) -> QSystemTrayIcon:
     tray.show()
     return tray
 
+def setStartup(enabled: bool):
+    key = winreg.OpenKey(
+        winreg.HKEY_CURRENT_USER,
+        r"Software\Microsoft\Windows\CurrentVersion\Run",
+        0,
+        winreg.KEY_SET_VALUE
+    )
+
+    if enabled:
+        executable = sys.executable
+        script = str(Path(__file__).resolve())
+
+        command = f'"{executable}" "{script}"'
+
+        winreg.SetValueEx(
+            key, APP_NAME, 0,
+            winreg.REG_SZ, command
+        )
+        setConfig("launchOnStartup", True)
+    else:
+        try:
+            setConfig("launchOnStartup", False)
+            winreg.DeleteValue(key, APP_NAME)
+        except FileNotFoundError:
+            pass
+
+    winreg.CloseKey(key)
+
+def onSettingsClicked():
+    global settings_window
+    if settings_window is None:
+        settings_window = SettingsWindow()
+    settings_window.show()
+    settings_window.raise_()
+    settings_window.activateWindow()
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)
@@ -466,11 +561,13 @@ if __name__ == "__main__":
     grid = window.gamesGridLayout #type: ignore
     grid.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
 
+    loadConfig()
     addGameCards(loadGames())
 
     window.btnClock.clicked.connect(onClockClicked) #type: ignore
     window.btnScan.clicked.connect(onScanClicked) #type: ignore
     window.btnAddManual.clicked.connect(onAddManualClicked) #type: ignore
+    window.btnSettings.clicked.connect(onSettingsClicked) #type: ignore
 
     tray = createTrayIcon(app)
 
