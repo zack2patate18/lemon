@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Lemon 🍋 2026</title>
+    <style>
+        :root {
+            --yellow: #ffe33d;
+            --orange: #ff7a1a;
+            --pink: #ff4fa3;
+            --cyan: #28e0e8;
+            --violet: #8b2cf5;
+            --blue: #1b2cc1;
+            --ink: #16093f
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        html {
+            scroll-behavior: smooth
+        }
+
+        body {
+            font-family: "Avenir Next", "Trebuchet MS", system-ui, sans-serif;
+            background: var(--ink);
+            color: #fff;
+            overflow-x: hidden
+        }
+
+        h1,
+        h2,
+        h3,
+        .big {
+            font-family: "Arial Black", "Avenir Next", Impact, sans-serif;
+            font-weight: 900;
+            line-height: 1;
+            letter-spacing: -.04em
+        }
+
+        h1 {
+            font-size: clamp(2.8rem, 9vw, 8rem);
+            max-width: 11ch
+        }
+
+        h2 {
+            font-size: clamp(2.4rem, 7vw, 6rem)
+        }
+
+        h3 {
+            font-size: clamp(1.3rem, 3vw, 2.4rem)
+        }
+
+        .big {
+            font-size: clamp(3rem, 9vw, 8rem);
+            display: block;
+            font-variant-numeric: tabular-nums
+        }
+
+        section {
+            min-height: 100svh;
+            position: relative;
+            overflow: hidden;
+            padding: 80px 6vw;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 28px;
+            isolation: isolate
+        }
+
+        .backdrop {
+            position: absolute;
+            inset: -12% 0;
+            background: center/cover;
+            z-index: -3;
+            will-change: transform
+        }
+
+        section::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: -2;
+            background: linear-gradient(120deg, var(--first), var(--second), var(--first));
+            background-size: 250% 250%;
+            opacity: .8;
+            animation: shift 12s ease infinite
+        }
+
+        .grain {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            opacity: .17;
+            mix-blend-mode: overlay;
+            z-index: 8
+        }
+
+        .blob {
+            position: absolute;
+            width: 38vmax;
+            aspect-ratio: 1;
+            right: -12vmax;
+            top: -8vmax;
+            background: var(--accent);
+            border-radius: 42% 58% 65% 35%/45% 40% 60% 55%;
+            z-index: -1;
+            animation: float 11s ease-in-out infinite
+        }
+
+        .slice {
+            position: absolute;
+            right: 4vw;
+            bottom: 6vh;
+            width: min(46vw, 480px);
+            aspect-ratio: 1;
+            border-radius: 50%;
+            background: repeating-conic-gradient(var(--yellow) 0 42deg, #fffbe0 42deg 45deg);
+            border: 22px solid var(--orange);
+            box-shadow: 0 0 0 12px var(--yellow);
+            animation: spin 40s linear infinite;
+            z-index: -1
+        }
+
+        .particle {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--yellow);
+            animation: float 7s ease-in-out infinite;
+            z-index: -1
+        }
+
+        button {
+            font: 900 1.1rem "Avenir Next", system-ui, sans-serif;
+            background: var(--yellow);
+            color: var(--ink);
+            border: 0;
+            border-radius: 99px;
+            padding: 20px 34px;
+            cursor: pointer;
+            align-self: flex-start;
+            box-shadow: 7px 7px 0 var(--ink);
+            transition: .2s
+        }
+
+        button:hover {
+            transform: translate(-3px, -5px) rotate(-2deg)
+        }
+
+        button:focus-visible {
+            outline: 4px solid #fff;
+            outline-offset: 4px
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 16px
+        }
+
+        .card {
+            grid-column: span 2;
+            padding: 26px;
+            border-radius: 32px;
+            background: #16093f99;
+            border: 1px solid #fff5;
+            backdrop-filter: blur(14px);
+            transition: transform .3s;
+            min-width: 0
+        }
+
+        .card:hover,
+        .tile:hover {
+            transform: translateY(-8px) rotate(-1deg)
+        }
+
+        .wide {
+            grid-column: span 4
+        }
+
+        .half {
+            grid-column: span 3
+        }
+
+        .full {
+            grid-column: 1/-1
+        }
+
+        .sunny {
+            background: var(--yellow);
+            color: var(--ink)
+        }
+
+        .candy {
+            background: var(--pink);
+            color: var(--ink)
+        }
+
+        .aqua {
+            background: var(--cyan);
+            color: var(--ink)
+        }
+
+        .bar {
+            height: 14px;
+            background: #0005;
+            border-radius: 9px;
+            overflow: hidden;
+            margin-top: 14px
+        }
+
+        .bar i {
+            display: block;
+            height: 100%;
+            width: var(--size);
+            background: linear-gradient(90deg, var(--cyan), var(--yellow));
+            transform-origin: left;
+            transform: scaleX(0);
+            transition: transform 1.6s .3s
+        }
+
+        .visible .bar i {
+            transform: scaleX(1)
+        }
+
+        .tile {
+            position: relative;
+            overflow: hidden;
+            border-radius: 36px;
+            min-height: 320px;
+            padding: 28px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            grid-column: span 2;
+            transition: transform .3s
+        }
+
+        .tile:first-child {
+            grid-column: span 4;
+            min-height: 460px
+        }
+
+        .tile:nth-child(2) {
+            border-radius: 180px 180px 36px 36px
+        }
+
+        .tile img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: -2;
+            transform: scale(1.35);
+            transition: transform 1.8s
+        }
+
+        .visible .tile img {
+            transform: scale(1)
+        }
+
+        .tile:hover img {
+            transform: scale(1.1)
+        }
+
+        .tile {
+            isolation: isolate
+        }
+
+        .tile::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(transparent 30%, #16093fee);
+            z-index: -1
+        }
+
+        .rank {
+            position: absolute;
+            top: 12px;
+            left: 28px;
+            font: 900 5rem "Arial Black", sans-serif;
+            color: var(--yellow);
+            text-shadow: 5px 5px var(--ink)
+        }
+
+        .row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 10px 0;
+            border-bottom: 1px solid #fff3
+        }
+
+        .row small {
+            display: block;
+            opacity: .8
+        }
+
+        .row b:first-child {
+            width: 1.2em
+        }
+
+        .cover {
+            width: 100%;
+            max-width: 300px;
+            border-radius: 20px;
+            display: block;
+            margin-bottom: 14px;
+            rotate: -3deg
+        }
+
+        .persona {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            align-items: center;
+            gap: 6vw
+        }
+
+        .persona img {
+            width: 100%;
+            max-width: 480px;
+            border-radius: 240px 240px 40px 40px;
+            border: 14px solid var(--yellow);
+            rotate: 4deg;
+            transition: rotate .4s
+        }
+
+        .persona img:hover {
+            rotate: -2deg
+        }
+
+        .reveal {
+            opacity: 0;
+            transform: translateY(50px) scale(.96);
+            transition: opacity .8s, transform .8s
+        }
+
+        .visible .reveal {
+            opacity: 1;
+            transform: none
+        }
+
+        .progress {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 7px;
+            width: 100%;
+            background: var(--yellow);
+            transform-origin: left;
+            transform: scaleX(0);
+            z-index: 9
+        }
+
+        @keyframes shift {
+            50% {
+                background-position: 100% 100%
+            }
+        }
+
+        @keyframes float {
+            50% {
+                translate: -18px 30px;
+                rotate: 15deg
+            }
+        }
+
+        @keyframes spin {
+            to {
+                rotate: 360deg
+            }
+        }
+
+        @media(max-width:800px) {
+
+            .card,
+            .wide,
+            .half,
+            .tile,
+            .tile:first-child {
+                grid-column: 1/-1
+            }
+
+            .persona {
+                grid-template-columns: 1fr
+            }
+
+            .slice {
+                opacity: .5;
+                width: 75vw;
+                right: -20vw
+            }
+        }
+
+        @media(prefers-reduced-motion:reduce) {
+
+            *,
+            *::before {
+                animation: none !important;
+                transition: none !important;
+                scroll-behavior: auto !important
+            }
+
+            .reveal {
+                opacity: 1;
+                transform: none
+            }
+
+            .tile img {
+                transform: none
+            }
+
+            .bar i {
+                transform: none
+            }
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 18px
+        }
+
+        .ghost {
+            background: var(--cyan)
+        }
+
+        .curtain {
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            display: grid;
+            place-items: center;
+            background: var(--yellow);
+            font-size: 28vmin;
+            pointer-events: none;
+            animation: curtain 1.8s forwards
+        }
+
+        .curtain span {
+            animation: pop 1s
+        }
+
+        #intro .word {
+            display: inline-block;
+            margin-right: .22em;
+            animation: rise .9s cubic-bezier(.2, 1.4, .4, 1) backwards;
+            animation-delay: calc(1.4s + var(--order)*.12s)
+        }
+
+        #intro h3 {
+            animation: drop 1s 1.2s backwards
+        }
+
+        #intro p {
+            animation: fade 1.4s 2.5s backwards
+        }
+
+        #intro .actions {
+            animation: rise .9s 2.9s backwards
+        }
+
+        #intro .slice {
+            animation: pop 1.6s 1.5s backwards, spin 40s linear infinite
+        }
+
+        .visible.reveal {
+            transition-delay: var(--delay, 0s)
+        }
+
+        .charts {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 18px
+        }
+
+        .charts .card {
+            grid-column: auto
+        }
+
+        svg {
+            width: 100%;
+            height: auto;
+            overflow: visible
+        }
+
+        svg text {
+            fill: #fff;
+            font-size: 12px
+        }
+
+        .line {
+            fill: none;
+            stroke-width: 5;
+            stroke-linejoin: round;
+            stroke-dasharray: 1;
+            stroke-dashoffset: 1;
+            transition: stroke-dashoffset 2.2s .3s
+        }
+
+        .visible .line {
+            stroke-dashoffset: 0
+        }
+
+        .area {
+            opacity: 0;
+            transition: opacity 1s 1.6s
+        }
+
+        .visible .area {
+            opacity: .25
+        }
+
+        circle.dot:hover {
+            r: 8
+        }
+
+        .pieLayout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 1fr;
+            gap: 5vw;
+            align-items: center
+        }
+
+        .pie {
+            transform: rotate(-270deg) scale(.4);
+            opacity: 0;
+            transition: transform 1.5s, opacity 1s
+        }
+
+        .visible .pie {
+            transform: rotate(-90deg);
+            opacity: 1
+        }
+
+        .pie circle {
+            transition: stroke-width .2s
+        }
+
+        .pie circle:hover {
+            stroke-width: 56
+        }
+
+        .legend {
+            list-style: none
+        }
+
+        .legend li {
+            display: flex;
+            gap: 10px;
+            padding: 6px 0;
+            border-bottom: 1px solid #fff3
+        }
+
+        .legend i {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            flex: none
+        }
+
+        .legend b {
+            margin-left: auto;
+            white-space: nowrap
+        }
+
+        @keyframes curtain {
+
+            0%,
+            60% {
+                clip-path: circle(150%)
+            }
+
+            100% {
+                clip-path: circle(0);
+                visibility: hidden
+            }
+        }
+
+        @keyframes rise {
+            from {
+                opacity: 0;
+                transform: translateY(80px) rotate(8deg)
+            }
+        }
+
+        @keyframes drop {
+            from {
+                opacity: 0;
+                transform: translateY(-50px)
+            }
+        }
+
+        @keyframes fade {
+            from {
+                opacity: 0
+            }
+        }
+
+        @keyframes pop {
+            from {
+                opacity: 0;
+                scale: 0
+            }
+        }
+
+        @media(max-width:800px) {
+
+            .charts,
+            .pieLayout {
+                grid-template-columns: 1fr
+            }
+        }
+
+        @media(prefers-reduced-motion:reduce) {
+            .curtain {
+                display: none
+            }
+
+            .line {
+                stroke-dashoffset: 0
+            }
+
+            .area {
+                opacity: .25
+            }
+
+            .pie {
+                transform: rotate(-90deg);
+                opacity: 1
+            }
+        }
+
+        .reveal.visible {
+            opacity: 1;
+            transform: none
+        }
+
+        .card.reveal.visible:hover,
+        .tile.reveal.visible:hover {
+            transform: translateY(-6px)
+        }
+
+        .visible.tile img {
+            transform: scale(1)
+        }
+
+        .pieLayout.card:hover {
+            transform: none !important
+        }
+    </style>
+</head>
+
+<body>
+    <div class="curtain" aria-hidden="true"><span>🍋</span></div>
+    <div class="progress"></div>
+    <div class="grain"></div>
+    <main>
+        <section id="intro" data-image="intro" style="--first:#8b2cf5;--second:#ff4fa3;--accent:#28e0e8">
+            <div class="slice"></div>
+            <h3>Lemon 🍋</h3>
+            <h1 id="introTitle"></h1>
+            <p>Des nuits de jeu et des mondes à explorer : presse ton année jusqu’à la dernière goutte.</p>
+            <div class="actions"><button data-target="gaming">Découvrir mon année</button><button class="ghost"
+                    data-save>Sauvegarder la page</button></div>
+        </section>
+        <section id="gaming" data-image="gaming" style="--first:#0d0750;--second:#1b2cc1;--accent:#ff4fa3">
+            <h2 class="reveal">Manette en main</h2>
+            <div class="grid" id="gamingStats"></div>
+        </section>
+        <section id="topGames" style="--first:#ff7a1a;--second:#8b2cf5;--accent:#ffe33d">
+            <h2 class="reveal">Tes cinq mondes préférés</h2>
+            <div class="grid" id="gameList"></div>
+        </section>
+        <section id="evolution" style="--first:#16093f;--second:#1b2cc1;--accent:#8b2cf5">
+            <h2 class="reveal">Mois après mois</h2>
+            <!-- <p class="reveal">Les jeux qui pèsent au moins 10 % de ton temps de jeu, en heures.</p> -->
+            <div class="charts" id="lineCharts"></div>
+        </section>
+        <section id="split" style="--first:#006d8f;--second:#16093f;--accent:#ff7a1a">
+            <h2 class="reveal">Ton temps, tranche par tranche</h2>
+            <div class="pieLayout reveal card">
+                <div id="pieChart"></div>
+                <ul class="legend" id="legend"></ul>
+            </div>
+        </section>
+        <section id="personality" style="--first:#006d8f;--second:#8b2cf5;--accent:#ff7a1a">
+            <div class="persona"><img class="reveal" id="personaImage" alt="Hibou citron avec un casque">
+                <div class="reveal">
+                    <p>Ta personnalité de l’année</p>
+                    <h2 id="personaTitle"></h2>
+                    <h3 id="personaText"></h3>
+                </div>
+            </div>
+        </section>
+        <section id="finale" data-image="final" style="--first:#1b2cc1;--second:#ff4fa3;--accent:#ffe33d">
+            <h2 class="reveal">Ton année, bien pressée</h2>
+            <div class="grid" id="finalStats"></div>
+            <h3 class="reveal" id="thanks"></h3>
+            <div class="actions"><button data-target="intro">Revoir mon année</button><button class="ghost"
+                    data-save>Sauvegarder la page</button></div>
+        </section>
+    </main>
+    <script>
+        // appData placeholder!!!
+        const pageSource = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+        const select = selector => document.querySelector(selector);
+        const sum = values => values.reduce((total, value) => total + value, 0);
+        appData.games.forEach(game => game.hours = sum(game.monthlyHours));
+        appData.games.sort((first, second) => second.hours - first.hours);
+        appData.totalHours = sum(appData.games.map(game => game.hours));
+        const palette = ["#ffe33d", "#ff4fa3", "#28e0e8", "#ff7a1a", "#8b2cf5", "#7dff9b", "#4d6bff", "#ff5555", "#fff", "#c99bff", "#ffb3d2", "#00a6a6"];
+        const formatNumber = value => value.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+        const getShare = game => appData.totalHours ? game.hours / appData.totalHours * 100 : 0;
+        const formatSession = value => `${Math.floor(value)} h ${String(Math.round(value % 1 * 60)).padStart(2, "0")}`;
+        const motionReduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const counter = value => `<strong class="big" data-count="${value}">${formatNumber(value)}</strong>`;
+        const card = (content, style = "") => `<article class="card reveal ${style}">${content}</article>`;
+        const bar = size => `<div class="bar"><i style="--size:${size}%"></i></div>`;
+        function renderStats() {
+            const { games, totalHours } = appData;
+            const favorite = games[0];
+            select("#introTitle").innerHTML = `Ton année ${appData.year} en un coup d'œil`.split(" ").map((word, index) => `<span class="word" style="--order:${index}">${word}</span>`).join(" ");
+            select("#gamingStats").innerHTML = card(counter(totalHours) + `heures de jeu, soit ${Math.round(totalHours / 24)} jours entiers` + bar(100), "wide sunny") + card(counter(games.length) + "jeux différents lancés", "candy") + card(counter(games.filter(game => game.hours >= 10).length) + "jeux joués plus de 10 heures", "aqua") + card(`<strong class="big">${formatSession(appData.longestSessionHours)}</strong>ta plus longue session`) + card(`<h3>${favorite.name}</h3><p>Ton jeu le plus joué, avec ${favorite.hours} heures</p>` + bar(getShare(favorite)));
+            select("#gameList").innerHTML = games.slice(0, 5).map((game, index) => `<article class="tile reveal">${game.image ? `<img src="${game.image}" alt="Illustration de ${game.name}">` : ""}<span class="rank">${index + 1}</span><h3>${game.name}</h3><p>${game.hours} heures, ${formatNumber(getShare(game))} % de ton temps de jeu</p>${bar(getShare(game))}</article>`).join("");
+            select("#finalStats").innerHTML = card(counter(totalHours) + "heures de jeu", "sunny") + card(counter(games.length) + "jeux lancés", "candy") + card(`<strong class="big">${formatSession(appData.longestSessionHours)}</strong>d’affilée`, "aqua") + card(`<h3>${favorite.name}</h3>ton monde de l’année, avec ${favorite.hours} heures`, "full");
+            select("#thanks").textContent = `Merci d'avoir partagé ${appData.year} avec Lemon 🍋`;
+            const night = appData.nightShare >= 40;
+            select("#personaTitle").textContent = night ? "Le gamer nocturne" : games.length >= 50 ? "Le collectionneur compulsif" : "Le joueur touche-à-tout";
+            select("#personaText").textContent = night ? `${appData.nightShare} % de tes heures de jeu se passent après 22 h.` : `${games.length} jeux lancés cette année.`;
+            select("#personaImage").src = appData.images.owl;
+        }
+        function buildLineChart(game, color) {
+            const peak = Math.max(...game.monthlyHours, 1);
+            const points = game.monthlyHours.map((value, index) => [34 + index * 33, 180 - value / peak * 150]);
+            const path = "M" + points.map(point => point.join(" ")).join("L");
+            const grid = [0, .5, 1].map(ratio => `<path d="M34 ${180 - ratio * 150}H397" stroke="#fff3"/><text x="24" y="${184 - ratio * 150}" text-anchor="end">${Math.round(peak * ratio)}</text>`).join("");
+            const dots = points.map(([x, y], index) => `<circle class="dot" cx="${x}" cy="${y}" r="5" fill="${color}"><title>${appData.monthLabels[index]} : ${game.monthlyHours[index]} h</title></circle><text x="${x}" y="200" text-anchor="middle">${appData.monthLabels[index]}</text>`).join("");
+            return card(`<h3>${game.name}</h3><p>${game.hours} heures, ${formatNumber(getShare(game))} % du total</p><svg viewBox="0 0 410 210" role="img" aria-label="Heures par mois pour ${game.name}">${grid}<path class="area" d="${path}L397 180H34Z" fill="${color}"/><path class="line" pathLength="1" d="${path}" stroke="${color}"/>${dots}</svg>`);
+        }
+        function renderCharts() {
+            select("#lineCharts").innerHTML = appData.games.map((game, index) => getShare(game) >= 10 ? buildLineChart(game, palette[index % palette.length]) : "").join("");
+            let offset = 0;
+            const slices = appData.games.map((game, index) => { const share = getShare(game); const slice = `<circle cx="50" cy="50" r="25" fill="none" stroke="${palette[index % palette.length]}" stroke-width="50" pathLength="100" stroke-dasharray="${share} ${100 - share}" stroke-dashoffset="${-offset}"><title>${game.name} : ${game.hours} h, ${formatNumber(share)} %</title></circle>`; offset += share; return slice }).join("");
+            select("#pieChart").innerHTML = `<svg viewBox="0 0 100 100" role="img" aria-label="Répartition du temps de jeu"><g class="pie" style="transform-origin:50% 50%">${slices}</g></svg>`;
+            select("#legend").innerHTML = appData.games.map((game, index) => `<li><i style="background:${palette[index % palette.length]}"></i>${game.name}<b>${game.hours} h, ${formatNumber(getShare(game))} %</b></li>`).join("");
+        }
+        function decorate() {
+            select(".grain").style.backgroundImage = `url(${appData.images.grain})`;
+            document.querySelectorAll("section").forEach(section => {
+                section.insertAdjacentHTML("afterbegin", '<div class="blob"></div>');
+                if (section.dataset.image) section.insertAdjacentHTML("afterbegin", `<div class="backdrop" style="background-image:url(${appData.images[section.dataset.image]})"></div>`);
+                for (let index = 0; index < 9; index++)section.insertAdjacentHTML("beforeend", `<span class="particle" aria-hidden="true" style="position:absolute;left:${Math.random() * 96}%;top:${Math.random() * 96}%;animation-delay:${-index}s"></span>`);
+            });
+            document.querySelectorAll(".grid,.charts").forEach(grid => [...grid.children].forEach((child, index) => child.style.setProperty("--delay", `${index % 4 * .15}s`)));
+        }
+        function animateCounter(element) {
+            if (motionReduced) return;
+            const target = Number(element.dataset.count), start = performance.now();
+            const step = now => { const ratio = Math.max(0, Math.min((now - start) / 1800, 1)); element.textContent = formatNumber(Math.round(target * (1 - Math.pow(1 - ratio, 3)))); if (ratio < 1) requestAnimationFrame(step) };
+            requestAnimationFrame(step);
+        }
+        function observeElements() {
+            const observer = new IntersectionObserver(entries => entries.forEach(entry => {
+                if (!entry.isIntersecting) return;
+                entry.target.classList.add("visible");
+                entry.target.querySelectorAll("[data-count]").forEach(animateCounter);
+                observer.unobserve(entry.target);
+            }), { threshold: .1 });
+            document.querySelectorAll(".reveal").forEach(element => observer.observe(element));
+        }
+        function savePage() {
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(new Blob([pageSource], { type: "text/html" }));
+            link.download = `lemon-${appData.year}.html`;
+            document.body.append(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+        }
+        function updateScroll() {
+            const distance = document.documentElement.scrollHeight - innerHeight;
+            select(".progress").style.transform = `scaleX(${distance ? scrollY / distance : 0})`;
+            if (!motionReduced) document.querySelectorAll(".backdrop").forEach(layer => layer.style.transform = `translateY(${layer.parentElement.getBoundingClientRect().top * -.1}px)`);
+        }
+        function bindEvents() {
+            addEventListener("scroll", () => requestAnimationFrame(updateScroll), { passive: true });
+            document.querySelectorAll("[data-target]").forEach(button => button.addEventListener("click", () => document.getElementById(button.dataset.target).scrollIntoView()));
+            document.querySelectorAll("[data-save]").forEach(button => button.addEventListener("click", savePage));
+        }
+        renderStats(); renderCharts(); decorate(); observeElements(); bindEvents(); updateScroll();
+    </script>
+</body>
+
+</html>

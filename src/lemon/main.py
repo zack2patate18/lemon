@@ -2,6 +2,11 @@ import json
 import sys
 import os
 import winreg
+import keyring
+import requests
+import shutil
+from wrapped import *
+from getGamesImages import *
 from pathlib import Path
 from searchGames import scanGames
 from gameMonitor import PlaytimeTracker
@@ -65,6 +70,8 @@ class GameCard(QFrame):
 
     def __init__(self, title: str, path: str = ""):
         super().__init__()
+
+        self.appId = None
 
         self.setObjectName("gameCard")
         self.setFixedSize(160, 235)
@@ -246,15 +253,19 @@ class SettingsWindow(QWidget):
         self.setWindowTitle("Paramètre")
         self.resize(300, 100)
 
-        self.checkbox = QCheckBox("Lancement au démarrage")
-        self.checkbox.toggled.connect(self.onCheckboxToggled)
+        self.launchOnStartupCheckbox = QCheckBox("Lancement au démarrage")
+        self.launchOnStartupCheckbox.toggled.connect(self.onCheckboxToggled)
         if launchOnStartup:
-            self.checkbox.setChecked(True)
+            self.launchOnStartupCheckbox.setChecked(True)
         else:
-            self.checkbox.setChecked(False)
+            self.launchOnStartupCheckbox.setChecked(False)
+
+        self.setSteamGridDBApiKeyButton = QPushButton("Set steam grid DB api key")
+        self.setSteamGridDBApiKeyButton.clicked.connect(setSteamGridDBApiKey)
 
         layout = QVBoxLayout(self)
-        layout.addWidget(self.checkbox)
+        layout.addWidget(self.launchOnStartupCheckbox)
+        layout.addWidget(self.setSteamGridDBApiKeyButton)
         layout.addStretch()
 
     def onCheckboxToggled(self, coche: bool):
@@ -275,6 +286,10 @@ worker = None
 settings_window = None
 
 launchOnStartup = False
+steamGridDBApiKey = None
+
+steamGridDBApiKey = keyring.get_password(APP_NAME, "SteamGridDB")
+wrappedBasePath = Path(resourcePath("wrappedBase.html"))
 
 def onCardClicked(card: GameCard, selected: bool):
     # print(f"{card.title_label.text()} : {'Sélectionné' if selected else 'Désélectionné'}")
@@ -318,6 +333,78 @@ def setConfig(key, value):
     except:
         pass
 
+def checkGameData(filePath):
+    filePath = Path(filePath)
+
+    if not filePath.exists():
+        return []
+
+    try:
+        games = json.loads(filePath.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise ValueError(f"Invalid game data: {error}")
+
+    if not isinstance(games, list):
+        raise ValueError("Game data must be a list")
+
+    updated = False
+
+    for game in games:
+        if not isinstance(game, dict):
+            continue
+
+        if not isinstance(game.get("name"), str) or not game["name"].strip():
+            gamePath = game.get("path", "")
+            game["name"] = Path(gamePath).stem if gamePath else "Unknown game"
+            updated = True
+
+        defaults = {
+            "path": "",
+            "selected": False,
+            "playtime": 0,
+            "sessions": [],
+            "appId": None
+        }
+
+        for key, defaultValue in defaults.items():
+            if key not in game:
+                game[key] = defaultValue
+                updated = True
+
+        if not isinstance(game["path"], str):
+            game["path"] = ""
+            updated = True
+
+        if not isinstance(game["selected"], bool):
+            game["selected"] = False
+            updated = True
+
+        if not isinstance(game["playtime"], (int, float)) or isinstance(game["playtime"], bool):
+            game["playtime"] = 0
+            updated = True
+
+        if not isinstance(game["sessions"], list):
+            game["sessions"] = []
+            updated = True
+
+        appId = game["appId"]
+
+        if not isinstance(appId, int) or isinstance(appId, bool) or appId <= 0:
+            game["appId"] = getSteamAppId(game["name"])
+            updated = True
+
+    if updated:
+        tempPath = filePath.with_suffix(".tmp")
+
+        tempPath.write_text(
+            json.dumps(games, ensure_ascii=False, indent=4),
+            encoding="utf-8"
+        )
+
+        tempPath.replace(filePath)
+
+    return games
+
 def loadGames() -> list[dict]:
     if not SAVE_FILE.exists():
         return []
@@ -331,6 +418,7 @@ def loadGames() -> list[dict]:
                 "selected": g.get("selected", False),
                 "playtime": g.get("playtime", 0),
                 "sessions": g.get("sessions", []),
+                "appId": g.get("appId")
             }
             for g in data
         ]
@@ -348,6 +436,7 @@ def saveGames():
             "selected": card.checkbox.isChecked(),
             "playtime": card.playtime,
             "sessions": card.sessions,
+            "appId": card.appId
         }
         for card in cards
     ]
@@ -373,6 +462,8 @@ def addGameCards(games):
         card = existing.get(name.casefold())
 
         if card:
+            if not card.appId and game.get("appId"):
+                card.appId = game["appId"]
             if path:
                 card.setPath(path)
             continue
@@ -387,6 +478,7 @@ def addGameCards(games):
             lambda selected, c=card: onCardClicked(c, selected)
         )
         card.deleteRequested.connect(removeGameCard)
+        card.appId = game.get("appId") or getSteamAppId(name)
 
         placeCard(card, len(cards))
         cards.append(card)
@@ -417,9 +509,13 @@ def removeGameCard(card: GameCard):
 
     saveGames()
 
-
 def onClockClicked():
-    print("Historique")
+    output = Path.home() / "Downloads/lemon_wrapped.html"
+    shutil.copy(wrappedBasePath, output)
+    data = generateAppData(SAVE_FILE, datetime.now().year)
+    content = output.read_text(encoding="utf-8")
+    content = content.replace("// appData placeholder!!!", data.decode("utf-8"))
+    output.write_text(content, encoding="utf-8")
 
 def startScan(deep: bool):
     global loading, worker
@@ -549,6 +645,22 @@ def onSettingsClicked():
     settings_window.raise_()
     settings_window.activateWindow()
 
+def setSteamGridDBApiKey():
+    global steamGridDBApiKey
+    text, accepted = QInputDialog.getText(
+        None,
+        "Set Steam grid DB key",
+        "Enter your steam grid DB api key"
+    )
+
+    if accepted:
+        if text:
+            keyring.set_password(APP_NAME, "SteamGridDB", text)
+        else:
+            keyring.delete_password(APP_NAME, "SteamGridDB")
+
+        steamGridDBApiKey = keyring.get_password(APP_NAME, "SteamGridDB")
+
 if __name__ == "__main__":
     app = QApplication(sys.argv)
     app.setQuitOnLastWindowClosed(False)
@@ -576,6 +688,8 @@ if __name__ == "__main__":
     grid.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
 
     loadConfig()
+    setAppName(APP_NAME)
+    checkGameData(SAVE_FILE)
     addGameCards(loadGames())
 
     window.btnClock.clicked.connect(onClockClicked) #type: ignore
