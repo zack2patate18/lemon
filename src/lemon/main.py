@@ -124,7 +124,14 @@ class GameCard(QFrame):
     def setPlaytime(self, seconds: float):
         self.playtime = seconds
         hours, minutes = divmod(int(seconds) // 60, 60)
-        self.time_label.setText(f"{hours} h {minutes:02d} min")
+        if self.checkbox.isChecked():
+            self.time_label.setText(f"{hours} h {minutes:02d} min")
+
+    def enablePlaytime(self):
+        self.setPlaytime(self.playtime)
+
+    def disablePlaytime(self):
+        self.time_label.setText("")
 
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
@@ -146,6 +153,11 @@ class GameCard(QFrame):
         self.style().polish(self)
 
         self.selectedChanged.emit(checked)
+
+        if checked:
+            self.enablePlaytime()
+        else:
+            self.disablePlaytime()
 
 class LoadingWindow(QDialog):
     def __init__(self):
@@ -265,7 +277,7 @@ settings_window = None
 launchOnStartup = False
 
 def onCardClicked(card: GameCard, selected: bool):
-    print(f"{card.title_label.text()} : {'Sélectionné' if selected else 'Désélectionné'}")
+    # print(f"{card.title_label.text()} : {'Sélectionné' if selected else 'Désélectionné'}")
     saveGames()
 
 
@@ -369,6 +381,8 @@ def addGameCards(games):
         card.setPlaytime(game.get("playtime", 0))
         card.sessions = game.get("sessions", [])
         card.checkbox.setChecked(game.get("selected", False))
+        if not card.checkbox.isChecked():
+            card.disablePlaytime()
         card.selectedChanged.connect(
             lambda selected, c=card: onCardClicked(c, selected)
         )
